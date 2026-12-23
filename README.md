@@ -13,7 +13,7 @@ Design a scalable username and email availability checking system for 10 billion
 - [Architecture Decisions](architecture-decisions.md)
 - [Backend Prototype README](prototype/README.md)
 - [Postman Collection](prototype/postman-collection.json)
-- AI Chat History — pending upload.
+- [AI Chat History (Antigravity)](ai-chat-history/antigravity-history.html)
 
 ## Proposed Technology Stack
 
