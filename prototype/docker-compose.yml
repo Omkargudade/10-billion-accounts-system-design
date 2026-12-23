@@ -1,0 +1,10 @@
+services:
+  spanner-emulator:
+    image: gcr.io/cloud-spanner-emulator/emulator:latest
+    container_name: accounts-spanner-emulator
+    ports:
+      # 9010 = gRPC endpoint (used by the Java Spanner client)
+      - "9010:9010"
+      # 9020 = REST/HTTP gateway endpoint (optional, useful for gcloud/inspection)
+      - "9020:9020"
+    restart: unless-stopped

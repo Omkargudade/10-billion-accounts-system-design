@@ -1,0 +1,26 @@
+# Build outputs
+target/
+*.jar
+*.war
+*.class
+
+# Logs
+*.log
+logs/
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local environment overrides
+.env
+*.local.yml
+*.local.properties

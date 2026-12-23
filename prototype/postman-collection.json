@@ -1,0 +1,157 @@
+{
+  "info": {
+    "name": "10 Billion Accounts Availability Prototype",
+    "description": "Local demonstration collection for username/email availability, atomic registration, idempotency replay, and error handling against the Google Spanner Emulator.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "authHeader", "value": "" },
+    { "key": "idempotencyKey", "value": "2e1d2fc7-d07b-4f77-bcf9-39799b1c4377" },
+    { "key": "testEmail", "value": "alice@example.com" },
+    { "key": "testUsername", "value": "alice_demo" }
+  ],
+  "item": [
+    {
+      "name": "1. [TEST-ONLY] Issue Dev Signup Session Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json.authorizationHeader) {",
+              "  pm.collectionVariables.set('authHeader', json.authorizationHeader);",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/dev/signup-session"
+      }
+    },
+    {
+      "name": "2. Check Username Availability (AVAILABLE)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{testUsername}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/availability/username"
+      }
+    },
+    {
+      "name": "3. Check Email Availability (Verified Session)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "{{authHeader}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/availability/email"
+      }
+    },
+    {
+      "name": "4. Register Account (201 Created)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "{{authHeader}}" },
+          { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{testUsername}}\",\n  \"email\": \"{{testEmail}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/register"
+      }
+    },
+    {
+      "name": "5. Check Username Availability (TAKEN - Case Insensitive)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"ALICE_DEMO\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/availability/username"
+      }
+    },
+    {
+      "name": "6. Replay Identical Registration (200 OK)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "{{authHeader}}" },
+          { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"ALICE_DEMO\",\n  \"email\": \"alice@EXAMPLE.COM\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/register"
+      }
+    },
+    {
+      "name": "7. Reuse Idempotency Key With Different Payload (409 Conflict)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "{{authHeader}}" },
+          { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"different_user\",\n  \"email\": \"{{testEmail}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/register"
+      }
+    },
+    {
+      "name": "8. Duplicate Username Registration (409 Conflict)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "{{authHeader}}" },
+          { "key": "Idempotency-Key", "value": "9f1a0a11-1111-4111-8111-111111111111" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{testUsername}}\",\n  \"email\": \"{{testEmail}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/register"
+      }
+    },
+    {
+      "name": "9. Invalid Username (400 Bad Request)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"a!\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/availability/username"
+      }
+    }
+  ]
+}

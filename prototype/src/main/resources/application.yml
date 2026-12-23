@@ -1,0 +1,42 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: accounts-availability-prototype
+
+app:
+  spanner:
+    # Local emulator settings only. Do NOT point at production without proper IAM/TLS.
+    emulator-host: ${SPANNER_EMULATOR_HOST:localhost:9010}
+    project-id: ${SPANNER_PROJECT_ID:local-test-project}
+    instance-id: ${SPANNER_INSTANCE_ID:test-instance}
+    database-id: ${SPANNER_DATABASE_ID:accounts-db}
+    auto-init: ${SPANNER_AUTO_INIT:true}
+    # Bounded timeouts/pool settings (design doc: do not rely on unbounded defaults)
+    min-sessions: 10
+    max-sessions: 100
+    max-idle-sessions: 10
+    acquire-session-timeout-ms: 5000
+    rpc-timeout-ms: 10000
+    transaction-timeout-ms: 20000
+    schema-resource: classpath:schema.sql
+    idempotency-ttl-hours: 24
+
+  auth:
+    # TEST-ONLY local verification mechanism for email availability and registration.
+    # Leave disabled in any non-local environment and replace with a real verified signup flow.
+    dev-token-enabled: ${APP_DEV_TOKEN_ENABLED:true}
+    # Leave blank to generate a fresh random in-memory secret on every startup (no hardcoded secret).
+    dev-hmac-secret: ${APP_DEV_SESSION_SECRET:}
+    session-ttl-hours: 24
+
+  rate-limit:
+    enabled: ${APP_RATE_LIMIT_ENABLED:true}
+    requests-per-second: ${APP_RATE_LIMIT_RPS:200}
+    burst-capacity: ${APP_RATE_LIMIT_BURST:250}
+
+logging:
+  level:
+    root: INFO
+    com.omkar.accounts: INFO
