@@ -154,7 +154,7 @@ public class AppProperties {
     }
 
     public static class Auth {
-        private boolean devTokenEnabled = true;
+        private boolean devTokenEnabled = false;
         private String devHmacSecret = "";
         private long sessionTtlHours = 24;
 

@@ -7,13 +7,15 @@
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:8080" },
     { "key": "authHeader", "value": "" },
+    { "key": "otherAuthHeader", "value": "" },
     { "key": "idempotencyKey", "value": "2e1d2fc7-d07b-4f77-bcf9-39799b1c4377" },
     { "key": "testEmail", "value": "alice@example.com" },
+    { "key": "otherEmail", "value": "bob@example.com" },
     { "key": "testUsername", "value": "alice_demo" }
   ],
   "item": [
     {
-      "name": "1. [TEST-ONLY] Issue Dev Signup Session Token",
+      "name": "1. [TEST-ONLY] Issue Dev Signup Session Token (alice@example.com)",
       "event": [
         {
           "listen": "test",
@@ -94,7 +96,77 @@
       }
     },
     {
-      "name": "6. Replay Identical Registration (200 OK)",
+      "name": "6. [TEST-ONLY] Issue Dev Signup Session Token (bob@example.com)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json.authorizationHeader) {",
+              "  pm.collectionVariables.set('otherAuthHeader', json.authorizationHeader);",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{otherEmail}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/dev/signup-session"
+      }
+    },
+    {
+      "name": "7. Duplicate Username Rejection (409 Conflict - Fresh Email)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "{{otherAuthHeader}}" },
+          { "key": "Idempotency-Key", "value": "9f1a0a11-1111-4111-8111-111111111111" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"ALICE_DEMO\",\n  \"email\": \"{{otherEmail}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/register"
+      }
+    },
+    {
+      "name": "8. Duplicate Email Rejection (409 Conflict - Fresh Username)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "{{authHeader}}" },
+          { "key": "Idempotency-Key", "value": "9f1a0a22-2222-4222-8222-222222222222" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"rolled_back_demo\",\n  \"email\": \"alice@EXAMPLE.COM\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/register"
+      }
+    },
+    {
+      "name": "9. Verify Atomic Rollback (rolled_back_demo Still AVAILABLE)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"rolled_back_demo\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/availability/username"
+      }
+    },
+    {
+      "name": "10. Replay Identical Registration (200 OK - Idempotent Retry)",
       "request": {
         "method": "POST",
         "header": [
@@ -110,7 +182,7 @@
       }
     },
     {
-      "name": "7. Reuse Idempotency Key With Different Payload (409 Conflict)",
+      "name": "11. Reuse Idempotency Key With Different Payload (409 Conflict)",
       "request": {
         "method": "POST",
         "header": [
@@ -126,23 +198,7 @@
       }
     },
     {
-      "name": "8. Duplicate Username Registration (409 Conflict)",
-      "request": {
-        "method": "POST",
-        "header": [
-          { "key": "Content-Type", "value": "application/json" },
-          { "key": "Authorization", "value": "{{authHeader}}" },
-          { "key": "Idempotency-Key", "value": "9f1a0a11-1111-4111-8111-111111111111" }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"username\": \"{{testUsername}}\",\n  \"email\": \"{{testEmail}}\"\n}"
-        },
-        "url": "{{baseUrl}}/api/v1/register"
-      }
-    },
-    {
-      "name": "9. Invalid Username (400 Bad Request)",
+      "name": "12. Invalid Username (400 Bad Request)",
       "request": {
         "method": "POST",
         "header": [{ "key": "Content-Type", "value": "application/json" }],

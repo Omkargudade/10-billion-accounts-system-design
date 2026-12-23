@@ -1,5 +1,6 @@
 server:
   port: 8080
+  address: ${SERVER_ADDRESS:127.0.0.1}
 
 spring:
   application:
@@ -25,8 +26,9 @@ app:
 
   auth:
     # TEST-ONLY local verification mechanism for email availability and registration.
-    # Leave disabled in any non-local environment and replace with a real verified signup flow.
-    dev-token-enabled: ${APP_DEV_TOKEN_ENABLED:true}
+    # Disabled by default. Enable explicitly in local demo mode (--spring.profiles.active=local-demo
+    # or APP_DEV_TOKEN_ENABLED=true). Never enable in any non-local environment.
+    dev-token-enabled: ${APP_DEV_TOKEN_ENABLED:false}
     # Leave blank to generate a fresh random in-memory secret on every startup (no hardcoded secret).
     dev-hmac-secret: ${APP_DEV_SESSION_SECRET:}
     session-ttl-hours: 24

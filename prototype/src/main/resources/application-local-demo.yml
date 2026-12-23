@@ -1,0 +1,9 @@
+# Local demo profile — explicitly enables the TEST-ONLY signup session endpoint
+# while keeping the server bound to loopback (127.0.0.1).
+# Run with: --spring.profiles.active=local-demo
+server:
+  address: 127.0.0.1
+
+app:
+  auth:
+    dev-token-enabled: true

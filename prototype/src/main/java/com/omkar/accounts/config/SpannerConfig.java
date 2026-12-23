@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.io.ResourceLoader;
 
 import java.time.Duration;
 
@@ -78,7 +79,15 @@ public class SpannerConfig {
     }
 
     @Bean
-    public DatabaseClient databaseClient(Spanner spanner, DatabaseId databaseId) {
+    public DatabaseClient databaseClient(
+            Spanner spanner,
+            DatabaseId databaseId,
+            AppProperties properties,
+            ResourceLoader resourceLoader
+    ) {
+        // Ensure the local emulator instance, database, and schema exist BEFORE creating DatabaseClient,
+        // so google-cloud-spanner's multiplexed session initialization never caches a startup NOT_FOUND error.
+        SpannerSchemaInitializer.initializeIfLocalEmulator(spanner, properties.getSpanner(), resourceLoader);
         return spanner.getDatabaseClient(databaseId);
     }
 }

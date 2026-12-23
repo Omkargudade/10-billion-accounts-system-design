@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create Account — 10 Billion Accounts Prototype</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">10B</div>
+        <div>
+          <h1>Create Your Account</h1>
+          <p class="subtitle">Local demo backed by Google Spanner Emulator</p>
+        </div>
+      </div>
+      <div class="topbar-badges">
+        <span class="badge badge-neutral">Localhost Only</span>
+        <span class="badge badge-warn">TEST-ONLY Email Check</span>
+      </div>
+    </header>
+
+    <div id="envBanner" class="banner banner-danger hidden" role="alert">
+      <strong>Local Development Only:</strong> This demo only works on
+      <code>localhost</code>, <code>127.0.0.1</code>, or <code>[::1]</code>. Actions are disabled here.
+    </div>
+
+    <main class="dashboard">
+      <!-- LEFT PANEL: BEGINNER-FRIENDLY ACCOUNT SIGNUP -->
+      <section class="card" aria-labelledby="signupHeading">
+        <div class="card-header">
+          <div>
+            <h2 id="signupHeading">Sign Up</h2>
+            <p class="card-subtitle">Availability checks run automatically as you type.</p>
+          </div>
+          <button type="button" id="btnNewSample" class="btn btn-ghost btn-sm">New Sample</button>
+        </div>
+
+        <form id="signupForm" class="stack" novalidate>
+          <!-- Username -->
+          <div class="field-group">
+            <div class="label-row">
+              <label for="usernameInput">Username</label>
+              <span id="usernameStatusBadge" class="badge badge-muted hidden"></span>
+            </div>
+            <input
+              id="usernameInput"
+              name="username"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="e.g. alice_demo"
+              maxlength="30"
+            >
+            <p id="usernameFeedback" class="hint">3–30 characters: letters, numbers, or underscore (_).</p>
+          </div>
+
+          <!-- Email -->
+          <div class="field-group">
+            <div class="label-row">
+              <label for="emailInput">Email address</label>
+              <span id="emailStatusBadge" class="badge badge-muted hidden"></span>
+            </div>
+            <input
+              id="emailInput"
+              name="email"
+              type="email"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="e.g. alice@example.com"
+              maxlength="254"
+            >
+            <p id="emailFeedback" class="hint">Use a fake <code>@example.com</code> address for this demo.</p>
+            <p id="sessionInfoLine" class="session-line hidden"></p>
+          </div>
+
+          <!-- Primary CTA -->
+          <div class="primary-actions">
+            <button type="submit" id="btnRegister" class="btn btn-primary btn-lg btn-block">
+              <span class="spinner hidden" aria-hidden="true"></span>
+              <span>Register Account</span>
+            </button>
+            <button type="button" id="btnSafeRetry" class="btn btn-amber btn-block hidden">
+              <span class="spinner hidden" aria-hidden="true"></span>
+              <span>Try Again Safely (Same Request)</span>
+            </button>
+          </div>
+
+          <!-- Plain-language outcome banner -->
+          <div id="signupResult" class="result-box hidden" role="status" aria-live="polite">
+            <strong id="signupResultTitle"></strong>
+            <p id="signupResultMessage"></p>
+            <p id="signupResultMeta" class="result-meta mono hidden"></p>
+          </div>
+        </form>
+
+        <p class="privacy-note">
+          The <strong>TEST-ONLY</strong> verification session is created automatically in browser memory only
+          and is never shown or saved permanently.
+        </p>
+      </section>
+
+      <!-- RIGHT PANEL: GUIDED DEMO TESTS & SIMPLE STATUS GUIDE -->
+      <section class="card" aria-labelledby="demoHeading">
+        <div class="card-header">
+          <div>
+            <h2 id="demoHeading">Live System Demo</h2>
+            <p class="card-subtitle">Runs real checks against the database with fresh fake data.</p>
+          </div>
+          <span id="demoSummaryBadge" class="badge badge-muted">Ready</span>
+        </div>
+
+        <button type="button" id="btnRunAllTests" class="btn btn-primary btn-block">
+          <span class="spinner hidden" aria-hidden="true"></span>
+          <span>Run All Demo Tests</span>
+        </button>
+
+        <ul id="demoTestList" class="test-list" aria-live="polite">
+          <!-- Populated by app.js -->
+        </ul>
+
+        <!-- Plain-language HTTP Status Guide -->
+        <div class="guide-box">
+          <h3 class="guide-title">What the response codes mean</h3>
+          <div class="guide-grid">
+            <div class="guide-item">
+              <span class="badge badge-blue">200 OK</span>
+              <p>The request worked — like checking availability or safely repeating an already-finished signup.</p>
+            </div>
+            <div class="guide-item">
+              <span class="badge badge-green">201 Created</span>
+              <p>A brand-new account was saved successfully.</p>
+            </div>
+            <div class="guide-item">
+              <span class="badge badge-red">409 Conflict</span>
+              <p>Blocked to prevent a duplicate username or email (no partial account left behind).</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- COLLAPSIBLE ADVANCED TESTING SECTION (CLOSED BY DEFAULT) -->
+    <details id="advancedSection" class="card advanced-card">
+      <summary class="advanced-summary">
+        <span class="advanced-summary-title">Advanced Testing</span>
+        <span class="advanced-summary-hint">Manual API controls, idempotency key &amp; raw JSON inspector</span>
+      </summary>
+
+      <div class="advanced-body">
+        <div class="adv-controls">
+          <div class="field-group">
+            <div class="label-row">
+              <label for="idempotencyKeyDisplay">Active Idempotency-Key</label>
+              <span id="idempotencyHintBadge" class="badge badge-neutral badge-xs">Fresh per attempt</span>
+            </div>
+            <input id="idempotencyKeyDisplay" type="text" class="mono" readonly aria-readonly="true">
+            <p class="hint">Normal users do not need to touch this. Same key is automatically reused on safe retries.</p>
+          </div>
+
+          <div class="field-group">
+            <span class="section-label">Individual Controls</span>
+            <div class="button-row">
+              <button type="button" id="btnCheckUsername" class="btn btn-secondary btn-sm">
+                <span class="spinner hidden" aria-hidden="true"></span>
+                <span>Check Username</span>
+              </button>
+              <button type="button" id="btnDevSession" class="btn btn-secondary btn-sm">
+                <span class="spinner hidden" aria-hidden="true"></span>
+                <span>Generate Session (TEST-ONLY)</span>
+              </button>
+              <button type="button" id="btnCheckEmail" class="btn btn-secondary btn-sm">
+                <span class="spinner hidden" aria-hidden="true"></span>
+                <span>Check Email</span>
+              </button>
+              <button type="button" id="btnClearSession" class="btn btn-ghost btn-sm" disabled>
+                Clear Session
+              </button>
+            </div>
+            <div class="button-row">
+              <button type="button" id="btnRetryIdempotent" class="btn btn-secondary btn-sm" disabled>
+                <span class="spinner hidden" aria-hidden="true"></span>
+                <span>Retry Last Registration (Same Key)</span>
+              </button>
+              <button type="button" id="btnDemoDupUsername" class="btn btn-danger-outline btn-sm" disabled>
+                <span class="spinner hidden" aria-hidden="true"></span>
+                <span>Test Duplicate Username</span>
+              </button>
+              <button type="button" id="btnDemoDupEmail" class="btn btn-danger-outline btn-sm" disabled>
+                <span class="spinner hidden" aria-hidden="true"></span>
+                <span>Test Duplicate Email</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="history-section">
+            <div class="label-row">
+              <span class="section-label">Recent API Calls</span>
+              <span class="hint-inline">Latest 10 (tokens redacted)</span>
+            </div>
+            <ul id="historyList" class="history-list">
+              <li class="history-empty">No API calls recorded yet.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="adv-response">
+          <div class="metrics-grid">
+            <div class="metric">
+              <span class="metric-label">Endpoint</span>
+              <span id="respEndpoint" class="metric-value mono">—</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">HTTP Status</span>
+              <span id="respHttpStatus" class="metric-value">
+                <span class="badge badge-muted">Waiting</span>
+              </span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Outcome</span>
+              <span id="respOutcome" class="metric-value">
+                <span class="badge badge-muted">—</span>
+              </span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Duration</span>
+              <span id="respDuration" class="metric-value tabular">—</span>
+            </div>
+          </div>
+
+          <p id="respNotice" class="hint notice-line hidden"></p>
+
+          <div class="json-panel">
+            <div class="json-panel-header">
+              <span>Raw JSON Response (sensitive fields redacted)</span>
+              <span id="respTimestamp" class="hint-inline tabular">—</span>
+            </div>
+            <pre id="respJson" class="json-viewer">{
+  "hint": "Every real request sent from the signup form or Run All Demo Tests appears here."
+}</pre>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <footer class="footer">
+      <p>
+        Local correctness prototype using relative paths (<code>/api/v1/...</code>) and Google Spanner Emulator.
+        Timings show local emulator execution only — not production latency or 10B-account capacity.
+      </p>
+    </footer>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

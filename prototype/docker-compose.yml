@@ -3,8 +3,9 @@ services:
     image: gcr.io/cloud-spanner-emulator/emulator:latest
     container_name: accounts-spanner-emulator
     ports:
+      # Bound strictly to localhost (127.0.0.1) so emulator endpoints are never exposed on the LAN.
       # 9010 = gRPC endpoint (used by the Java Spanner client)
-      - "9010:9010"
+      - "127.0.0.1:9010:9010"
       # 9020 = REST/HTTP gateway endpoint (optional, useful for gcloud/inspection)
-      - "9020:9020"
+      - "127.0.0.1:9020:9020"
     restart: unless-stopped

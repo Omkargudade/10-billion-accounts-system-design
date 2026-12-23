@@ -151,4 +151,50 @@ class ApiContractMockMvcTest {
                 .andExpect(jsonPath("$.status").value("UNKNOWN"))
                 .andExpect(jsonPath("$.retryable").value(true));
     }
+
+    @Test
+    void blocksNonLocalAndProxiedRequestsToDevSignupSessionEndpoint() throws Exception {
+        mockMvc.perform(post("/api/v1/dev/signup-session")
+                        .with(req -> {
+                            req.setRemoteAddr("198.51.100.10");
+                            return req;
+                        })
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"alice@example.com\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN_NON_LOCAL_REQUEST"));
+
+        mockMvc.perform(post("/api/v1/dev/signup-session")
+                        .with(req -> {
+                            req.setRemoteAddr("127.0.0.1");
+                            return req;
+                        })
+                        .header("X-Forwarded-For", "203.0.113.5")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"alice@example.com\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN_NON_LOCAL_REQUEST"));
+
+        mockMvc.perform(post("/api/v1/dev/signup-session")
+                        .with(req -> {
+                            req.setRemoteAddr("127.0.0.1");
+                            return req;
+                        })
+                        .header("Forwarded", "for=203.0.113.5")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"alice@example.com\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN_NON_LOCAL_REQUEST"));
+
+        mockMvc.perform(post("/api/v1/dev/signup-session")
+                        .with(req -> {
+                            req.setRemoteAddr("127.0.0.1");
+                            return req;
+                        })
+                        .header("X-Real-IP", "203.0.113.5")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"alice@example.com\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN_NON_LOCAL_REQUEST"));
+    }
 }
